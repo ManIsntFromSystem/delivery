@@ -1,5 +1,6 @@
 package microarch.delivery.core.application.commands;
 
+import libs.ddd.DomainEventPublisher;
 import microarch.delivery.core.domain.model.courier.AssignmentStatus;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.model.kernel.Location;
@@ -10,6 +11,7 @@ import microarch.delivery.core.ports.CourierRepository;
 import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +24,7 @@ class CompleteOrderCommandHandlerTest {
 
     private final CourierRepository courierRepository = mock(CourierRepository.class);
     private final OrderRepository orderRepository = mock(OrderRepository.class);
+    private final DomainEventPublisher domainEventPublisher = mock(DomainEventPublisher.class);
 
     @Test
     void CompleteOrderCommandHandler_ShouldBeSuccess_WhenCourierIsNearOrder() {
@@ -33,7 +36,7 @@ class CompleteOrderCommandHandlerTest {
         order.assign();
         when(courierRepository.findById(courier.getId())).thenReturn(Optional.of(courier));
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
-        var handler = new CompleteOrderCommandHandlerImpl(courierRepository, orderRepository);
+        var handler = new CompleteOrderCommandHandlerImpl(courierRepository, orderRepository, domainEventPublisher);
         var command = CompleteOrderCommand.create(courier.getId(), order.getId()).getValue();
 
         // Act
@@ -45,5 +48,6 @@ class CompleteOrderCommandHandlerTest {
         assertThat(courier.getAssignments().getFirst().getStatus()).isEqualTo(AssignmentStatus.COMPLETED);
         verify(courierRepository).update(courier);
         verify(orderRepository).update(order);
+        verify(domainEventPublisher).publish(List.of(order));
     }
 }

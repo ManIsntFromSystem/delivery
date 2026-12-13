@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
+import microarch.delivery.core.domain.model.order.events.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.model.order.events.OrderCompletedDomainEvent;
 
 class OrderTest {
 
@@ -96,6 +98,8 @@ class OrderTest {
         // Assert
         assertThat(result.isSuccess()).isTrue();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.ASSIGNED);
+        assertThat(order.getDomainEvents()).singleElement().isInstanceOfSatisfying(OrderAssignedDomainEvent.class,
+                event -> assertThat(event.getOrderId()).isEqualTo(order.getId()));
     }
 
     @Test
@@ -120,6 +124,7 @@ class OrderTest {
         var order = Order.create(UUID.randomUUID(), Location.create(3, 7).getValue(), Volume.create(5).getValue())
                 .getValue();
         order.assign();
+        order.clearDomainEvents();
 
         // Act
         var result = order.complete();
@@ -127,6 +132,8 @@ class OrderTest {
         // Assert
         assertThat(result.isSuccess()).isTrue();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(order.getDomainEvents()).singleElement().isInstanceOfSatisfying(OrderCompletedDomainEvent.class,
+                event -> assertThat(event.getOrderId()).isEqualTo(order.getId()));
     }
 
     @Test

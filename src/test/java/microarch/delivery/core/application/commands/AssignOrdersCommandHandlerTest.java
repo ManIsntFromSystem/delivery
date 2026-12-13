@@ -1,5 +1,6 @@
 package microarch.delivery.core.application.commands;
 
+import libs.ddd.DomainEventPublisher;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.model.kernel.Location;
 import microarch.delivery.core.domain.model.kernel.Volume;
@@ -23,6 +24,7 @@ class AssignOrdersCommandHandlerTest {
 
     private final OrderRepository orderRepository = mock(OrderRepository.class);
     private final CourierRepository courierRepository = mock(CourierRepository.class);
+    private final DomainEventPublisher domainEventPublisher = mock(DomainEventPublisher.class);
 
     @Test
     void AssignOrdersCommandHandler_ShouldBeSuccess_WhenCourierIsAvailable() {
@@ -33,7 +35,7 @@ class AssignOrdersCommandHandlerTest {
         when(orderRepository.findAnyCreated()).thenReturn(Optional.of(order));
         when(courierRepository.findAll()).thenReturn(List.of(courier));
         var handler = new AssignOrdersCommandHandlerImpl(orderRepository, courierRepository,
-                new DispatchDomainServiceImpl());
+                new DispatchDomainServiceImpl(), domainEventPublisher);
 
         // Act
         var result = handler.handle(new AssignOrdersCommand());
@@ -44,5 +46,6 @@ class AssignOrdersCommandHandlerTest {
         assertThat(courier.getAssignments()).hasSize(1);
         verify(orderRepository).update(order);
         verify(courierRepository).update(courier);
+        verify(domainEventPublisher).publish(List.of(order));
     }
 }
